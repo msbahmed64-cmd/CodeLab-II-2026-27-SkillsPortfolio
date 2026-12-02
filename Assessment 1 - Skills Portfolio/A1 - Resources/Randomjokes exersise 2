@@ -1,0 +1,156 @@
+
+import tkinter as tk
+from tkinter import messagebox
+import random
+import os
+
+# Main window
+root = tk.Tk()
+root.title("Alexa - Tell Me a Joke")
+root.geometry("600x450")
+root.configure(bg="#D6A52A")
+
+# Colours
+MUSTARD = "#D6A52A"
+LIGHT_YELLOW = "#FFF2B2"
+DARK_BROWN = "#513719"
+BUTTON_YELLOW = "#F4D35E"
+
+# Store jokes
+jokes = []
+current_joke = None
+
+# Load jokes from the text file
+def loadJokes():
+    file_path = os.path.join("resources", "randomJokes.txt")
+
+    try:
+        with open(file_path, "r", encoding="utf-8") as file:
+            for line in file:
+                line = line.strip()
+
+                if "?" in line:
+                    setup, punchline = line.split("?", 1)
+                    jokes.append((setup + "?", punchline.strip()))
+
+        if not jokes:
+            messagebox.showerror(
+                "Error",
+                "No jokes were found in the file."
+            )
+
+    except FileNotFoundError:
+        messagebox.showerror(
+            "File Error",
+            "Please check that randomJokes.txt is inside the resources folder."
+        )
+
+# Display a random joke
+def tellJoke():
+    global current_joke
+
+    if not jokes:
+        jokeLabel.config(text="No jokes available!")
+        return
+
+    current_joke = random.choice(jokes)
+
+    jokeLabel.config(text=current_joke[0])
+    punchlineLabel.config(text="Click 'Show Punchline' to reveal the answer!")
+
+# Show the punchline
+def showPunchline():
+    if current_joke is None:
+        messagebox.showinfo("Information", "Please choose a joke first.")
+    else:
+        punchlineLabel.config(text=current_joke[1])
+
+# Display the next joke
+def nextJoke():
+    tellJoke()
+
+# Close the application
+def quitApp():
+    root.destroy()
+
+# Heading
+titleLabel = tk.Label(
+    root,
+    text="ALEXA, TELL ME A JOKE!",
+    font=("Arial", 22, "bold"),
+    bg=MUSTARD,
+    fg=DARK_BROWN
+)
+titleLabel.pack(pady=25)
+
+# Joke display area
+jokeLabel = tk.Label(
+    root,
+    text="Press the button below to hear a joke!",
+    font=("Arial", 16, "bold"),
+    bg=LIGHT_YELLOW,
+    fg=DARK_BROWN,
+    wraplength=480,
+    width=40,
+    height=4
+)
+jokeLabel.pack(pady=15)
+
+# Punchline display area
+punchlineLabel = tk.Label(
+    root,
+    text="The punchline will appear here.",
+    font=("Arial", 13),
+    bg=MUSTARD,
+    fg="white",
+    wraplength=480
+)
+punchlineLabel.pack(pady=15)
+
+# Buttons
+buttonFrame = tk.Frame(root, bg=MUSTARD)
+buttonFrame.pack(pady=15)
+
+tk.Button(
+    buttonFrame,
+    text="Alexa, Tell Me a Joke",
+    command=tellJoke,
+    bg=BUTTON_YELLOW,
+    fg=DARK_BROWN,
+    font=("Arial", 11, "bold"),
+    width=22
+).pack(pady=6)
+
+tk.Button(
+    buttonFrame,
+    text="Show Punchline",
+    command=showPunchline,
+    bg=BUTTON_YELLOW,
+    fg=DARK_BROWN,
+    font=("Arial", 11, "bold"),
+    width=22
+).pack(pady=6)
+
+tk.Button(
+    buttonFrame,
+    text="Next Joke",
+    command=nextJoke,
+    bg=BUTTON_YELLOW,
+    fg=DARK_BROWN,
+    font=("Arial", 11, "bold"),
+    width=22
+).pack(pady=6)
+
+tk.Button(
+    buttonFrame,
+    text="Quit",
+    command=quitApp,
+    bg=DARK_BROWN,
+    fg="white",
+    font=("Arial", 11, "bold"),
+    width=22
+).pack(pady=6)
+
+# Load jokes and start the application
+loadJokes()
+root.mainloop()

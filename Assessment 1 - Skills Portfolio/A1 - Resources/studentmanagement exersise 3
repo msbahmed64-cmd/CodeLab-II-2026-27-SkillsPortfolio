@@ -1,0 +1,310 @@
+
+import tkinter as tk
+from tkinter import messagebox
+import os
+
+# Colours
+PURPLE = "#7551A6"
+LIGHT_LAVENDER = "#F0E6FF"
+DARK_PURPLE = "#392653"
+BUTTON_PURPLE = "#D8C2F0"
+WHITE = "#FFFFFF"
+
+students = []
+
+
+# Load student records from the text file
+def loadStudents():
+    global students
+    students = []
+
+    file_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "resources",
+        "studentMarks.txt"
+    )
+
+    try:
+        with open(file_path, "r", encoding="utf-8") as file:
+            lines = [line.strip() for line in file if line.strip()]
+
+        expected_count = int(lines[0])
+
+        for line in lines[1:]:
+            parts = [part.strip() for part in line.split(",")]
+
+            if len(parts) != 6:
+                continue
+
+            student = {
+                "code": parts[0],
+                "name": parts[1],
+                "coursework": [
+                    int(parts[2]),
+                    int(parts[3]),
+                    int(parts[4])
+                ],
+                "exam": int(parts[5])
+            }
+
+            students.append(student)
+
+        if len(students) != expected_count:
+            messagebox.showwarning(
+                "Warning",
+                "The number of records does not match the first line of the file."
+            )
+
+    except FileNotFoundError:
+        messagebox.showerror(
+            "File Error",
+            "studentMarks.txt could not be found."
+        )
+    except (ValueError, IndexError):
+        messagebox.showerror(
+            "File Error",
+            "Please check the format of studentMarks.txt."
+        )
+
+
+# Calculate coursework total
+def courseworkTotal(student):
+    return sum(student["coursework"])
+
+
+# Calculate overall total
+def overallTotal(student):
+    return courseworkTotal(student) + student["exam"]
+
+
+# Calculate percentage
+def calculatePercentage(student):
+    return (overallTotal(student) / 160) * 100
+
+
+# Calculate grade
+def calculateGrade(percentage):
+    # Example grade boundaries - check your lecturer's requirements
+    if percentage >= 70:
+        return "A"
+    elif percentage >= 60:
+        return "B"
+    elif percentage >= 50:
+        return "C"
+    elif percentage >= 40:
+        return "D"
+    else:
+        return "F"
+
+
+# Display all student records
+def viewAllStudents():
+    output.delete("1.0", tk.END)
+
+    if not students:
+        output.insert(tk.END, "No student records available.")
+        return
+
+    output.insert(tk.END, "ALL STUDENT RECORDS\n")
+    output.insert(tk.END, "=" * 65 + "\n\n")
+
+    total_percentage = 0
+
+    for student in students:
+        percentage = calculatePercentage(student)
+        grade = calculateGrade(percentage)
+        total_percentage += percentage
+
+        output.insert(
+            tk.END,
+            f"Student Code: {student['code']}\n"
+        )
+        output.insert(
+            tk.END,
+            f"Name: {student['name']}\n"
+        )
+        output.insert(
+            tk.END,
+            f"Coursework Marks: {student['coursework']}\n"
+        )
+        output.insert(
+            tk.END,
+            f"Coursework Total: {courseworkTotal(student)}/60\n"
+        )
+        output.insert(
+            tk.END,
+            f"Exam Mark: {student['exam']}/100\n"
+        )
+        output.insert(
+            tk.END,
+            f"Overall Total: {overallTotal(student)}/160\n"
+        )
+        output.insert(
+            tk.END,
+            f"Percentage: {percentage:.2f}%\n"
+        )
+        output.insert(
+            tk.END,
+            f"Grade: {grade}\n"
+        )
+        output.insert(tk.END, "-" * 65 + "\n\n")
+
+    average = total_percentage / len(students)
+
+    output.insert(tk.END, f"Number of Students: {len(students)}\n")
+    output.insert(tk.END, f"Class Average: {average:.2f}%\n")
+
+
+# Display one student's record
+def viewIndividualStudent():
+    code = searchEntry.get().strip().upper()
+
+    if not code:
+        messagebox.showinfo(
+            "Search",
+            "Please enter a student code."
+        )
+        return
+
+    for student in students:
+        if student["code"].upper() == code:
+            percentage = calculatePercentage(student)
+            grade = calculateGrade(percentage)
+
+            output.delete("1.0", tk.END)
+            output.insert(tk.END, "STUDENT RECORD\n")
+            output.insert(tk.END, "=" * 45 + "\n\n")
+            output.insert(tk.END, f"Student Code: {student['code']}\n")
+            output.insert(tk.END, f"Name: {student['name']}\n")
+            output.insert(tk.END, f"Coursework Marks: {student['coursework']}\n")
+            output.insert(tk.END, f"Coursework Total: {courseworkTotal(student)}/60\n")
+            output.insert(tk.END, f"Exam Mark: {student['exam']}/100\n")
+            output.insert(tk.END, f"Overall Total: {overallTotal(student)}/160\n")
+            output.insert(tk.END, f"Percentage: {percentage:.2f}%\n")
+            output.insert(tk.END, f"Grade: {grade}\n")
+            return
+
+    messagebox.showinfo(
+        "Not Found",
+        "No student found with that code."
+    )
+
+
+# Find the student with the highest total
+def highestStudent():
+    if not students:
+        messagebox.showinfo("Information", "No student records available.")
+        return
+
+    student = max(students, key=overallTotal)
+    displayTopOrBottom(student, "HIGHEST TOTAL STUDENT")
+
+
+# Find the student with the lowest total
+def lowestStudent():
+    if not students:
+        messagebox.showinfo("Information", "No student records available.")
+        return
+
+    student = min(students, key=overallTotal)
+    displayTopOrBottom(student, "LOWEST TOTAL STUDENT")
+
+
+# Display highest or lowest student
+def displayTopOrBottom(student, heading):
+    percentage = calculatePercentage(student)
+    grade = calculateGrade(percentage)
+
+    output.delete("1.0", tk.END)
+    output.insert(tk.END, heading + "\n")
+    output.insert(tk.END, "=" * 45 + "\n\n")
+    output.insert(tk.END, f"Student Code: {student['code']}\n")
+    output.insert(tk.END, f"Name: {student['name']}\n")
+    output.insert(tk.END, f"Coursework Total: {courseworkTotal(student)}/60\n")
+    output.insert(tk.END, f"Exam Mark: {student['exam']}/100\n")
+    output.insert(tk.END, f"Overall Total: {overallTotal(student)}/160\n")
+    output.insert(tk.END, f"Percentage: {percentage:.2f}%\n")
+    output.insert(tk.END, f"Grade: {grade}\n")
+
+
+# Close the application
+def quitApp():
+    root.destroy()
+
+
+# Create main window
+root = tk.Tk()
+root.title("Student Management System")
+root.geometry("850x700")
+root.configure(bg=PURPLE)
+
+# Heading
+title = tk.Label(
+    root,
+    text="STUDENT MANAGEMENT SYSTEM",
+    font=("Arial", 23, "bold"),
+    bg=PURPLE,
+    fg=WHITE
+)
+title.pack(pady=20)
+
+# Search section
+searchFrame = tk.Frame(root, bg=PURPLE)
+searchFrame.pack(pady=10)
+
+tk.Label(
+    searchFrame,
+    text="Enter Student Code:",
+    font=("Arial", 12, "bold"),
+    bg=PURPLE,
+    fg=WHITE
+).pack(side=tk.LEFT, padx=5)
+
+searchEntry = tk.Entry(
+    searchFrame,
+    font=("Arial", 12),
+    width=18
+)
+searchEntry.pack(side=tk.LEFT, padx=5)
+
+# Button section
+buttonFrame = tk.Frame(root, bg=PURPLE)
+buttonFrame.pack(pady=10)
+
+
+def createButton(text, command):
+    tk.Button(
+        buttonFrame,
+        text=text,
+        command=command,
+        font=("Arial", 11, "bold"),
+        bg=BUTTON_PURPLE,
+        fg=DARK_PURPLE,
+        width=22,
+        pady=7
+    ).pack(pady=5)
+
+
+createButton("View All Students", viewAllStudents)
+createButton("View Individual Student", viewIndividualStudent)
+createButton("Highest Total Student", highestStudent)
+createButton("Lowest Total Student", lowestStudent)
+createButton("Quit", quitApp)
+
+# Output area
+output = tk.Text(
+    root,
+    height=17,
+    width=85,
+    font=("Consolas", 10),
+    bg=LIGHT_LAVENDER,
+    fg=DARK_PURPLE,
+    wrap=tk.WORD
+)
+output.pack(padx=20, pady=15)
+
+# Load records and start application
+loadStudents()
+root.mainloop()
+
+
